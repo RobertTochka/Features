@@ -24,6 +24,7 @@
     "@nestjs/common": "^11.1.6",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.6",
+    "@nestjs/mapped-types": "*",
     "@nestjs/platform-express": "^11.0.1",
     "@nestlab/google-recaptcha": "^3.10.0",
     "@prisma/client": "^6.16.2",
@@ -36,6 +37,7 @@
     "cookie-parser": "^1.4.7",
     "express-session": "^1.18.2",
     "ioredis": "^5.8.0",
+    "redis": "^5.8.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
