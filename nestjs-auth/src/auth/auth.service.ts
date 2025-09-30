@@ -83,7 +83,6 @@ export class AuthService {
 
       req.session.save(err => {
         if (err) {
-          console.log('Error: ', err)
           return reject(
             new InternalServerErrorException(
               'Не удалось сохранить сессию. Проверьте, правильно ли настроены параметры сессии.'
