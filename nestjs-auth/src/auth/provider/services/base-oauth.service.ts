@@ -25,7 +25,7 @@ export class BaseOAuthService {
       response_type: 'code',
       client_id: this.options.client_id,
       redirect_uri: this.getRedirectUrl(),
-      scopeees: (this.options.scopes ?? []).join(' '),
+      scopes: (this.options.scopes ?? []).join(' '),
       access_type: 'offline',
       prompt: 'select_account'
     })
@@ -40,11 +40,12 @@ export class BaseOAuthService {
     const tokenQuery = new URLSearchParams({
       client_id,
       client_secret,
+      code,
       redirect_uri: this.getRedirectUrl(),
       grant_type: 'authorization_code'
     })
 
-    const tokenRequest = await fetch(this.options.access_url, {
+    const tokensRequest = await fetch(this.options.access_url, {
       method: 'POST',
       body: tokenQuery,
       headers: {
@@ -53,21 +54,21 @@ export class BaseOAuthService {
       }
     })
 
-    const tokenResponse = await tokenRequest.json()
-
-    if (!tokenRequest.ok)
+    if (!tokensRequest.ok)
       throw new BadRequestException(
         `Не удалось получить пользователя с ${this.options.profile_url}. Проверьте правильность доступа.`
       )
 
-    if (!tokenResponse.acceess_token)
+    const tokens = await tokensRequest.json()
+
+    if (!tokens.access_token)
       throw new BadRequestException(
         `Нет токена с ${this.options.access_url}. Убедитесь, что код авторизации действителен.`
       )
 
     const userRequest = await fetch(this.options.profile_url, {
       headers: {
-        Authorization: `Bearer ${tokenResponse.acceess_token}`
+        Authorization: `Bearer ${tokens.access_token}`
       }
     })
 
@@ -81,9 +82,9 @@ export class BaseOAuthService {
 
     return {
       ...userData,
-      access_token: tokenResponse.acceess_token,
-      refresh_token: tokenResponse.refresh_token,
-      expires_at: tokenResponse.expires_at || tokenResponse.expires_in,
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+      expires_at: tokens.expires_at || tokens.expires_in,
       provider: this.options.name
     }
   }
@@ -100,7 +101,7 @@ export class BaseOAuthService {
     return this.options.name
   }
 
-  get acceess_url() {
+  get access_url() {
     return this.options.access_url
   }
 
