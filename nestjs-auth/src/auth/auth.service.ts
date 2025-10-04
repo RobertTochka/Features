@@ -15,7 +15,9 @@ import { UserService } from '@/user/user.service'
 
 import { LoginDto } from './dto/login.dto'
 import { RegisterDto } from './dto/register.dto'
+import { EmailConfirmationService } from './email-confirmation/email-confirmation.service'
 import { ProviderService } from './provider/provider.service'
+import { TwoFactorAuthService } from './two-factor-auth/two-factor-auth.service'
 
 @Injectable()
 export class AuthService {
@@ -23,7 +25,9 @@ export class AuthService {
     private readonly prismaService: PrismaService,
     private readonly userService: UserService,
     private readonly configService: ConfigService,
-    private readonly providerService: ProviderService
+    private readonly providerService: ProviderService,
+    private readonly emailConfirmationService: EmailConfirmationService,
+    private readonly twoFactorAuthService: TwoFactorAuthService
   ) {}
 
   public async register(req: Request, dto: RegisterDto) {
@@ -44,7 +48,20 @@ export class AuthService {
       isVerified: false
     })
 
-    return this.saveSession(req, newUser)
+    const link = await this.emailConfirmationService.sendVerificationToken(
+      newUser.email
+    )
+
+    return {
+      message: `Вы успешно зарегестрировались. Пожалуйста, подтвердите ваш email. Сообщение было отправлено на ваш почтовый адрес. ${link}`
+    }
+
+    // await this.emailConfirmationService.sendVerificationToken(newUser)
+
+    // return {
+    //   message:
+    //     'Вы успешно зарегестрировались. Пожалуйста, подтвердите ваш email. Сообщение было отправлено на ваш почтовый адрес.'
+    // }
   }
 
   public async login(req: Request, dto: LoginDto) {
@@ -61,6 +78,48 @@ export class AuthService {
       throw new UnauthorizedException(
         'Неверный пароль. Пожалуйста, проверьте еще раз или восстановите пароль, если забыли его.'
       )
+
+    if (!user.isVerified) {
+      const link = await this.emailConfirmationService.sendVerificationToken(
+        user.email
+      )
+
+      return {
+        message: `Ваш email не подтвержден. Пожалуйста, проверьте вашу почту и подтвердите адрес. ${link}`
+      }
+
+      // await this.emailConfirmationService.sendVerificationToken(user)
+
+      // throw new UnauthorizedException(
+      //   'Ваш email не подтвержден. Пожалуйста, проверьте вашу почту и подтвердите адрес.'
+      // )
+    }
+
+    if (user.isTwoFactorEnabled) {
+      if (!dto.code) {
+        const token = await this.twoFactorAuthService.sendTwoFactorToken(
+          user.email
+        )
+
+        return {
+          message: `Проверьте вашу почту. Требуется код двухфакторной аутентификации. ${token}`
+        }
+      }
+
+      // if (!dto.code) {
+      //   await this.twoFactorAuthService.sendTwoFactorToken(user.email)
+
+      //   return {
+      //     message:
+      //       'Проверьте вашу почту. Требуется код двухфакторной аутентификации.'
+      //   }
+      // }
+
+      await this.twoFactorAuthService.validateTwoFactorToken(
+        user.email,
+        dto.code
+      )
+    }
 
     return this.saveSession(req, user)
   }
@@ -127,7 +186,7 @@ export class AuthService {
     })
   }
 
-  private async saveSession(req: Request, user: User) {
+  public async saveSession(req: Request, user: User) {
     return new Promise((resolve, reject) => {
       req.session.userId = user.id
 

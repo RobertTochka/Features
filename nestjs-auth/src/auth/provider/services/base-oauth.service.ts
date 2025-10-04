@@ -20,15 +20,33 @@ export class BaseOAuthService {
     }
   }
 
-  public getAuthUrl() {
-    const query = new URLSearchParams({
-      response_type: 'code',
-      client_id: this.options.client_id,
-      redirect_uri: this.getRedirectUrl(),
-      scopes: (this.options.scopes ?? []).join(' '),
-      access_type: 'offline',
-      prompt: 'select_account'
-    })
+  public getAuthUrl(provider: string) {
+    let query = new Object()
+
+    switch (provider) {
+      case 'yandex':
+        query = new URLSearchParams({
+          response_type: 'code',
+          client_id: this.options.client_id,
+          redirect_uri: this.getRedirectUrl(),
+          scopes: (this.options.scopes ?? []).join(' '),
+          access_type: 'offline',
+          prompt: 'select_account'
+        })
+        break
+      case 'google':
+        query = new URLSearchParams({
+          response_type: 'code',
+          client_id: this.options.client_id,
+          redirect_uri: this.getRedirectUrl(),
+          scope: (this.options.scopes ?? []).join(' '),
+          access_type: 'offline',
+          prompt: 'select_account'
+        })
+        break
+      default:
+        throw new BadRequestException('Провайдер неверный.')
+    }
 
     return `${this.options.authorize_url}?${query}`
   }

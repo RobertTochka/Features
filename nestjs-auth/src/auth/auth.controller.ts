@@ -69,7 +69,7 @@ export class AuthController {
     const providerInstance = this.providerService.findByService(provider)
 
     return {
-      url: providerInstance.getAuthUrl()
+      url: providerInstance.getAuthUrl(provider)
     }
   }
 
