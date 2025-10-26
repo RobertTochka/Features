@@ -18,7 +18,8 @@ import {
   Input
 } from '@/shared/components/ui'
 
-import { RegisterSchema, TypeRegisterSchema } from '../scheme'
+import { useRegisterMutation } from '../hooks'
+import { RegisterSchema, TypeRegisterSchema } from '../schemes'
 
 import { AuthWrapper } from './AuthWrapper'
 
@@ -36,9 +37,11 @@ export function RegisterForm() {
     }
   })
 
+  const { register, isLoadingRegister } = useRegisterMutation()
+
   const onSubmit = (values: TypeRegisterSchema) => {
     if (recaptchaValue) {
-      console.log(values)
+      register({ values, recaptcha: recaptchaValue })
     } else {
       toast.error('Пожалуйста, завершите reCAPTCHA')
     }
@@ -66,6 +69,7 @@ export function RegisterForm() {
                 <FormControl>
                   <Input
                     placeholder='Иван'
+                    disabled={isLoadingRegister}
                     {...field}
                   />
                 </FormControl>
@@ -82,6 +86,7 @@ export function RegisterForm() {
                 <FormControl>
                   <Input
                     placeholder='ivan@example.com'
+                    disabled={isLoadingRegister}
                     type='email'
                     {...field}
                   />
@@ -99,6 +104,7 @@ export function RegisterForm() {
                 <FormControl>
                   <Input
                     placeholder='******'
+                    disabled={isLoadingRegister}
                     type='password'
                     {...field}
                   />
@@ -116,6 +122,7 @@ export function RegisterForm() {
                 <FormControl>
                   <Input
                     placeholder='******'
+                    disabled={isLoadingRegister}
                     type='password'
                     {...field}
                   />
@@ -131,7 +138,12 @@ export function RegisterForm() {
               theme={theme === 'light' ? 'light' : 'dark'}
             />
           </div>
-          <Button type='submit'>Создать аккаунт</Button>
+          <Button
+            type='submit'
+            disabled={isLoadingRegister}
+          >
+            Создать аккаунт
+          </Button>
         </form>
       </Form>
     </AuthWrapper>
